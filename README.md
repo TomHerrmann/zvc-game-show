@@ -35,6 +35,20 @@ plays on their phones by scanning a QR code. No app install, no accounts.
 Votes show no counts while open. The timer closes voting, then **R** reveals the
 winner and saves the result on the vote round.
 
+### Show-night notes
+
+- **Don't refresh the host tab.** The browser asks before it reloads or closes.
+  If it does reload, the projector and phones carry on from the next update,
+  but that question's buzzes and any open vote are lost: go back to the step
+  and run it again.
+- Leaving an open or closed vote, or clearing a buzz queue, asks first.
+- Keep the host tab in front. Chrome slows timers in background tabs, so the
+  vote can close a second or two late. **C** closes it by hand.
+- If the host laptop drops off wifi, ask people to tap again.
+- Watch the lobby and use **Hide** on any nickname you don't want on screen.
+- Create the admin login before the night, then rehearse on the real URL with
+  a few phones and the projector, including one host refresh.
+
 ## How it works
 
 - Next.js 16 + Payload 3 (same stack as the main site), Postgres, Vercel Blob.

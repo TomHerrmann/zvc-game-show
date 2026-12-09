@@ -55,13 +55,21 @@ export function HostClient({ sessionId, code, title, steps, startStep, ended }: 
   const [conn, setConn] = useState('connecting');
   const [voteSeconds, setVoteSeconds] = useState<number | null>(null);
   const [joinUrl, setJoinUrl] = useState('');
-  const seq = useRef(0);
+  // Seeded from the clock so a reloaded host console always publishes a higher
+  // seq than before; screens and phones drop anything that looks older.
+  const seq = useRef(Date.now());
+  // Every nickname seen this session, kept after a phone leaves presence.
+  const known = useRef(new Map<string, string>());
   const stateCh = useRef<Ably.RealtimeChannel | null>(null);
   const hsRef = useRef(hs);
   hsRef.current = hs;
 
   const step = hs.step >= 0 ? steps[hs.step] : undefined;
-  const publicState = useMemo(() => E.toPublic(hs, steps, players, ++seq.current), [hs, steps, players]);
+  const knownPlayers = useCallback(() => [...known.current].map(([id, nick]) => ({ id, nick })), []);
+  const publicState = useMemo(
+    () => E.toPublic(hs, steps, players, ++seq.current, knownPlayers()),
+    [hs, steps, players, knownPlayers]
+  );
 
   // Connect once: publish state, hear buzzes, votes and who is in the room.
   useEffect(() => {
@@ -73,12 +81,12 @@ export function HostClient({ sessionId, code, title, steps, startStep, ended }: 
 
     const syncPresence = async () => {
       const members = await input.presence.get();
-      setPlayers(
-        members
-          .filter((m) => m.clientId?.startsWith('p-'))
-          .sort((a, b) => a.timestamp - b.timestamp)
-          .map((m) => ({ id: m.clientId!, nick: String((m.data as { nick?: string })?.nick || '').slice(0, 16) || E.HIDDEN_NICK }))
-      );
+      const list = members
+        .filter((m) => m.clientId?.startsWith('p-'))
+        .sort((a, b) => a.timestamp - b.timestamp)
+        .map((m) => ({ id: m.clientId!, nick: String((m.data as { nick?: string })?.nick || '').slice(0, 16) || E.HIDDEN_NICK }));
+      for (const p of list) known.current.set(p.id, p.nick);
+      setPlayers(list);
     };
     void input.presence.subscribe(() => void syncPresence());
     void syncPresence();
@@ -114,9 +122,24 @@ export function HostClient({ sessionId, code, title, steps, startStep, ended }: 
     return () => clearInterval(t);
   }, [hs.vote.status, hs.vote.endsAt]);
 
+  // Warn before the tab closes or reloads mid-show: a reload loses this
+  // question's buzzes and any open vote.
+  useEffect(() => {
+    if (hs.step < 0 || hs.ended) return;
+    const onUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onUnload);
+    return () => window.removeEventListener('beforeunload', onUnload);
+  }, [hs.step, hs.ended]);
+
   const go = useCallback(
     (target: number) => {
       const next = Math.max(-1, Math.min(steps.length - 1, target));
+      const s = hsRef.current;
+      if (next === s.step) return;
+      if ((s.vote.status === 'open' || s.vote.status === 'closed') && !window.confirm('Leave this vote? The ballots will be lost.')) return;
       setHs((s) => E.goTo(s, next, steps.length));
       setVoteSeconds(null);
       const st = steps[next];
@@ -145,6 +168,11 @@ export function HostClient({ sessionId, code, title, steps, startStep, ended }: 
     setHs((s) => E.startVote(s, voteSeconds ?? step.voteSeconds, Date.now()));
   }, [step, voteSeconds]);
 
+  const resetBuzzers = useCallback(() => {
+    if (hsRef.current.buzzes.length > 0 && !window.confirm('Clear the buzz queue?')) return;
+    setHs(E.resetBuzzers);
+  }, []);
+
   const endShow = useCallback(() => {
     if (!window.confirm('End the show? Phones will see "Thanks for playing".')) return;
     setHs((s) => ({ ...s, ended: true }));
@@ -166,7 +194,7 @@ export function HostClient({ sessionId, code, title, steps, startStep, ended }: 
       else if (k === 'l') setHs(E.lockBuzzers);
       else if (k === 'y') setHs((x) => E.judge(x, 'right'));
       else if (k === 'n') setHs((x) => E.judge(x, 'wrong'));
-      else if (k === 'x') setHs(E.resetBuzzers);
+      else if (k === 'x') resetBuzzers();
       else if (k === 'r') {
         if (step?.kind === 'vote') revealVote();
         else setHs(E.reveal);
@@ -176,10 +204,10 @@ export function HostClient({ sessionId, code, title, steps, startStep, ended }: 
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [go, revealVote, startVote, step]);
+  }, [go, revealVote, startVote, resetBuzzers, step]);
 
   const current = E.currentBuzzer(hs);
-  const nick = (id: string) => E.nickFor(hs, players, id);
+  const nick = (id: string) => E.nickFor(hs, knownPlayers(), id);
   const counts = step?.kind === 'vote' ? E.tally(hs.vote.ballots, step.films.length) : [];
 
   return (
@@ -331,7 +359,7 @@ export function HostClient({ sessionId, code, title, steps, startStep, ended }: 
                 <button type="button" className="btn" onClick={() => setHs(hs.buzzOpen ? E.lockBuzzers : E.openBuzzers)}>
                   {hs.buzzOpen ? 'Lock buzzers (L)' : 'Open buzzers (B)'}
                 </button>
-                <button type="button" className="btn" onClick={() => setHs(E.resetBuzzers)}>
+                <button type="button" className="btn" onClick={resetBuzzers}>
                   Reset buzzers (X)
                 </button>
                 <button type="button" className="btn" onClick={() => setHs(E.reveal)}>

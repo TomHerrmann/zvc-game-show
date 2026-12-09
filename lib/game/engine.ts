@@ -137,7 +137,9 @@ export function nickFor(s: HostState, players: Player[], id: string): string {
   return players.find((p) => p.id === id)?.nick || HIDDEN_NICK;
 }
 
-export function toPublic(s: HostState, steps: Step[], players: Player[], seq: number): PublicState {
+// `known` is every nickname seen this session, so a phone that drops out of
+// presence (screen locked) still shows its name in the buzz queue.
+export function toPublic(s: HostState, steps: Step[], players: Player[], seq: number, known: Player[] = players): PublicState {
   const step = s.step >= 0 ? steps[s.step] : undefined;
   const base: PublicState = {
     v: 1,
@@ -158,7 +160,7 @@ export function toPublic(s: HostState, steps: Step[], players: Player[], seq: nu
       image: step.image,
       answer: s.revealed ? step.answer : null,
       buzzOpen: s.buzzOpen,
-      queue: s.buzzes.map((b) => ({ id: b.id, nick: nickFor(s, players, b.id) })),
+      queue: s.buzzes.map((b) => ({ id: b.id, nick: nickFor(s, known, b.id) })),
       current: currentBuzzer(s),
       judged: s.judged,
     };

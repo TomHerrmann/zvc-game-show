@@ -74,6 +74,15 @@ describe('buzzers', () => {
     expect(pub.question?.queue[0].nick).toBe(E.HIDDEN_NICK);
     expect(pub.players.map((p) => p.id)).toEqual(['b', 'c']);
   });
+
+  it('keeps a buzzer\'s name after their phone leaves the room', () => {
+    let s = onQuestion();
+    s = E.addBuzz(s, { id: 'a', at: 1 });
+    const stillHere = players.filter((p) => p.id !== 'a');
+    const pub = E.toPublic(s, steps, stillHere, 1, players);
+    expect(pub.question?.queue[0].nick).toBe(players.find((p) => p.id === 'a')!.nick);
+    expect(pub.players.map((p) => p.id)).toEqual(['b', 'c']);
+  });
 });
 
 describe('votes', () => {
