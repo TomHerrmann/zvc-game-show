@@ -1,5 +1,5 @@
 import config from '@payload-config';
-import * as Ably from 'ably';
+import { createHttpClient, type CapabilityOp } from '@ably/pubsub-server';
 import { NextRequest, NextResponse } from 'next/server';
 import { getPayload } from 'payload';
 
@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
 
   const state = stateChannel(code);
   const input = inputChannel(code);
-  let capability: Record<string, Ably.CapabilityOp[]>;
+  let capability: Record<string, CapabilityOp[]>;
   let id: string;
 
   if (role === 'host') {
@@ -37,8 +37,11 @@ export async function GET(req: NextRequest) {
     capability = { [state]: ['publish', 'subscribe', 'history'], [input]: ['subscribe', 'presence', 'history'] };
     id = 'host';
   } else if (role === 'screen') {
+    // Ably bills by monthly active user and limits connections per client id,
+    // so each projector window gets its own id.
+    if (!/^[a-zA-Z0-9-]{8,64}$/.test(clientId)) return NextResponse.json({ error: 'Bad client id' }, { status: 400 });
     capability = { [state]: ['subscribe', 'history'] };
-    id = 'screen';
+    id = `s-${clientId}`;
   } else if (role === 'player') {
     if (!/^[a-zA-Z0-9-]{8,64}$/.test(clientId)) return NextResponse.json({ error: 'Bad client id' }, { status: 400 });
     capability = { [state]: ['subscribe', 'history'], [input]: ['publish', 'presence'] };
@@ -47,7 +50,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Bad role' }, { status: 400 });
   }
 
-  const rest = new Ably.Rest({ key });
+  // Signed here with the key; the browser then connects with @ably/pubsub-device.
+  const rest = createHttpClient({ key });
   const tokenRequest = await rest.auth.createTokenRequest({
     clientId: id,
     capability: JSON.stringify(capability),

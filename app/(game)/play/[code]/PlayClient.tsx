@@ -1,10 +1,9 @@
 'use client';
 
-import type * as Ably from 'ably';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { connect, gameChannel, playerInputChannel } from '@/lib/game/realtime';
+import { connect, gameChannel, playerInputChannel, type Channel } from '@/lib/game/realtime';
 import type { PublicState } from '@/lib/game/types';
 
 type Saved = { clientId: string; nick: string };
@@ -26,7 +25,7 @@ export function PlayClient({ code }: { code: string }) {
   const [state, setState] = useState<PublicState | null>(null);
   const [conn, setConn] = useState('connecting');
   const [myVotes, setMyVotes] = useState<Record<number, number>>({});
-  const inputRef = useRef<Ably.RealtimeChannel | null>(null);
+  const inputRef = useRef<Channel | null>(null);
 
   useEffect(() => {
     const s = load(code);

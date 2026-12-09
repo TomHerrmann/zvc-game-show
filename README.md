@@ -57,6 +57,9 @@ winner and saves the result on the vote round.
   - **host** (admin login required) publishes the game state and hears input
   - **screen** can only read the game state
   - **player** can read the game state and only buzz, vote and join
+  Browsers use `@ably/pubsub-device` and the token route uses
+  `@ably/pubsub-server`: Ably accounts billed by monthly active users reject the
+  old `ably` package (error 40168). Every browser connection carries a client id.
 - The host console is the referee. Buzz order uses Ably's server timestamps, so
   a slower phone doesn't lose. Answers are only sent to the projector once
   revealed, so phones never receive them early.

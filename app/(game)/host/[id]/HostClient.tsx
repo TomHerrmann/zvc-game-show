@@ -1,12 +1,11 @@
 'use client';
 
-import type * as Ably from 'ably';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ScreenView } from '@/components/ScreenView';
 import * as E from '@/lib/game/engine';
-import { connect, gameChannel, playerInputChannel } from '@/lib/game/realtime';
+import { connect, gameChannel, playerInputChannel, type Channel } from '@/lib/game/realtime';
 import type { HostState, InputMessage, Player, Step } from '@/lib/game/types';
 
 type Props = {
@@ -60,7 +59,7 @@ export function HostClient({ sessionId, code, title, steps, startStep, ended }: 
   const seq = useRef(Date.now());
   // Every nickname seen this session, kept after a phone leaves presence.
   const known = useRef(new Map<string, string>());
-  const stateCh = useRef<Ably.RealtimeChannel | null>(null);
+  const stateCh = useRef<Channel | null>(null);
   const hsRef = useRef(hs);
   hsRef.current = hs;
 
