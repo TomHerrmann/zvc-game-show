@@ -2,7 +2,7 @@ import config from '@payload-config';
 import { NextRequest, NextResponse } from 'next/server';
 import { getPayload } from 'payload';
 
-import { fetchMovieByImdbId, isImdbId } from '@/lib/omdb';
+import { isImdbId, lookupMovie } from '@/lib/omdb';
 
 /** Admin-only: preview a film for the IMDb field in Vote Rounds. */
 export async function GET(req: NextRequest) {
@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
   if (!isImdbId(imdbId)) {
     return NextResponse.json({ error: 'Provide a valid IMDb id (e.g. tt1401143).' }, { status: 400 });
   }
-  const movie = await fetchMovieByImdbId(imdbId);
-  if (!movie?.title) return NextResponse.json({ found: false });
+  const { movie, error } = await lookupMovie(imdbId);
+  if (!movie?.title) return NextResponse.json({ found: false, error });
   return NextResponse.json({ found: true, title: movie.title, year: movie.year, poster: movie.poster || null });
 }

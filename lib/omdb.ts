@@ -10,20 +10,30 @@ const highResPoster = (url: string): string =>
 
 export const isImdbId = (id: string): boolean => /^tt\d{7,8}$/.test(id);
 
-export async function fetchMovieByImdbId(imdbId: string): Promise<Movie | null> {
-  const apiKey = process.env.OMDB_API_KEY;
-  if (!apiKey || !isImdbId(imdbId)) return null;
+export type Lookup = { movie: Movie | null; error?: string };
+
+/** Looks a film up and says why when it can't (shown to admins only). */
+export async function lookupMovie(imdbId: string): Promise<Lookup> {
+  const apiKey = process.env.OMDB_API_KEY?.trim();
+  if (!apiKey) return { movie: null, error: 'OMDB_API_KEY is not set for this deployment.' };
+  if (!isImdbId(imdbId)) return { movie: null, error: 'Not an IMDb id.' };
   const res = await fetch(
-    `https://www.omdbapi.com/?i=${encodeURIComponent(imdbId)}&plot=short&apikey=${apiKey}`,
+    `https://www.omdbapi.com/?i=${encodeURIComponent(imdbId)}&plot=short&apikey=${encodeURIComponent(apiKey)}`,
     { next: { revalidate: 60 * 60 * 24 * 30 } }
   );
-  if (!res.ok) return null;
+  if (!res.ok) return { movie: null, error: `OMDb answered ${res.status}.` };
   const data = (await res.json()) as Record<string, string>;
-  if (data.Response !== 'True') return null;
+  if (data.Response !== 'True') return { movie: null, error: `OMDb: ${data.Error || 'no match'}` };
   return {
-    title: clean(data.Title),
-    year: clean(data.Year),
-    poster: highResPoster(clean(data.Poster)),
-    plot: clean(data.Plot),
+    movie: {
+      title: clean(data.Title),
+      year: clean(data.Year),
+      poster: highResPoster(clean(data.Poster)),
+      plot: clean(data.Plot),
+    },
   };
+}
+
+export async function fetchMovieByImdbId(imdbId: string): Promise<Movie | null> {
+  return (await lookupMovie(imdbId)).movie;
 }

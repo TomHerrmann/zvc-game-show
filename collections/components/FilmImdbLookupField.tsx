@@ -25,6 +25,7 @@ export const FilmImdbLookupField: TextFieldClientComponent = ({ field, path }) =
 
   const [status, setStatus] = useState<'idle' | 'loading' | 'found' | 'notfound' | 'error'>('idle');
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [reason, setReason] = useState('');
 
   useEffect(() => {
     const el = inputRef.current;
@@ -39,6 +40,7 @@ export const FilmImdbLookupField: TextFieldClientComponent = ({ field, path }) =
         const data = await res.json();
         if (!res.ok || !data.found) {
           setStatus('notfound');
+          setReason(typeof data.error === 'string' ? data.error : '');
           setPreview(null);
           return;
         }
@@ -69,7 +71,7 @@ export const FilmImdbLookupField: TextFieldClientComponent = ({ field, path }) =
       />
       {status === 'loading' && <p style={{ margin: '0.25rem 0 0', opacity: 0.7 }}>Looking up film…</p>}
       {status === 'notfound' && (
-        <p style={{ margin: '0.25rem 0 0', color: 'var(--theme-error-500)' }}>No IMDb match for that ID.</p>
+        <p style={{ margin: '0.25rem 0 0', color: 'var(--theme-error-500)' }}>{reason || 'No IMDb match for that ID.'}</p>
       )}
       {status === 'error' && (
         <p style={{ margin: '0.25rem 0 0', color: 'var(--theme-error-500)' }}>Lookup failed. Try again.</p>
