@@ -6,6 +6,7 @@ import type { PublicState } from '@/lib/game/types';
 import { QrCode } from './QrCode';
 
 const LOGO = '/brand/zvc-logotype.png';
+const MARK = '/brand/zvc-mark.png';
 
 function useNow(active: boolean) {
   const [now, setNow] = useState(() => Date.now());
@@ -200,7 +201,7 @@ function Lobby({ state, code, joinUrl }: { state: PublicState | null; code: stri
         </div>
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="logo-corner" src={LOGO} alt="Zero Vision Cinema" style={{ top: '4cqh', bottom: 'auto' }} />
+      <img className="logo-corner" src={MARK} alt="Zero Vision Cinema" style={{ top: '4cqh', bottom: 'auto' }} />
     </div>
   );
 }

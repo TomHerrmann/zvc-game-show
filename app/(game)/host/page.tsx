@@ -16,7 +16,7 @@ export default async function HostHome() {
   return (
     <main className="list-page">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/brand/zvc-logotype.png" alt="Zero Vision Cinema" style={{ height: 90, alignSelf: 'flex-start' }} />
+      <img src="/brand/zvc-mark.png" alt="Zero Vision Cinema" style={{ height: 90, alignSelf: 'flex-start' }} />
       {live.docs.length > 0 && (
         <>
           <span className="label">Live now</span>

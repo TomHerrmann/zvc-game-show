@@ -213,7 +213,7 @@ export function HostClient({ sessionId, code, title, steps, startStep, ended }: 
     <div className="host">
       <header className="host-top">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/zvc-logotype.png" alt="Zero Vision Cinema" />
+        <img src="/brand/zvc-mark.png" alt="Zero Vision Cinema" />
         <span>{title}</span>
         {hs.ended ? <span className="label">Ended</span> : <span className="live">Live</span>}
         <span className="grow" />
