@@ -1,0 +1,44 @@
+{
+  "name": "zvc-game-show",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "payload migrate && next build",
+    "start": "next start",
+    "payload": "payload",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ably/pubsub-device": "^3.4.0",
+    "@ably/pubsub-server": "^3.4.0",
+    "@payloadcms/db-vercel-postgres": "3.93.0",
+    "@payloadcms/next": "3.93.0",
+    "@payloadcms/richtext-lexical": "3.93.0",
+    "@payloadcms/storage-vercel-blob": "3.93.0",
+    "@payloadcms/ui": "3.93.0",
+    "graphql": "^16.14.2",
+    "next": "16.4.5",
+    "payload": "3.93.0",
+    "qrcode": "^1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sharp": "0.35.5"
+  },
+  "devDependencies": {
+    "@types/node": "^26",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^7",
+    "vitest": "^5.1.0"
+  },
+  "overrides": {
+    "sharp": "$sharp"
+  }
+}
